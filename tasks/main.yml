@@ -1,0 +1,60 @@
+#SPDX-License-Identifier: MIT
+---
+# tasks file for clickhouse-role
+- name: Install prerequisites
+  ansible.builtin.apt:
+    name:
+      - apt-transport-https
+      - ca-certificates
+      - gnupg
+    state: present
+    update_cache: yes
+  tags: clickhouse
+
+- name: Add ClickHouse GPG key
+  ansible.builtin.apt_key:
+    keyserver: "{{ clickhouse_gpg_keyserver }}"
+    id: "{{ clickhouse_gpg_key_id }}"
+    state: present
+  tags: clickhouse
+
+- name: Add ClickHouse repository
+  ansible.builtin.apt_repository:
+    repo: "deb {{ clickhouse_repo_url }} stable main"
+    state: present
+    filename: clickhouse
+  tags: clickhouse
+
+- name: Update apt cache
+  ansible.builtin.apt:
+    update_cache: yes
+  tags: clickhouse
+
+- name: Install clickhouse packages
+  ansible.builtin.apt:
+    name: "{{ clickhouse_packages }}"
+    state: present
+  environment:
+    DEBIAN_FRONTEND: noninteractive
+  tags: clickhouse
+
+- name: Start clickhouse service
+  ansible.builtin.service:
+    name: clickhouse-server
+    state: started
+    enabled: yes
+  register: clickhouse_service_started
+  tags: clickhouse
+
+- name: Wait for clickhouse-server to start
+  ansible.builtin.pause:
+    seconds: 10
+  when: clickhouse_service_started.changed
+  tags: clickhouse
+
+- name: Create database
+  ansible.builtin.command: "clickhouse-client -q 'CREATE DATABASE IF NOT EXISTS {{ clickhouse_database }};'"
+  register: create_db
+  failed_when: create_db.rc != 0 and create_db.rc != 82
+  changed_when: create_db.rc == 0
+  tags: clickhouse

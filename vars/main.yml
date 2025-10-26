@@ -1,0 +1,6 @@
+#SPDX-License-Identifier: MIT
+---
+# vars file for clickhouse-role
+clickhouse_repo_url: "https://packages.clickhouse.com/deb"
+clickhouse_gpg_keyserver: "keyserver.ubuntu.com"
+clickhouse_gpg_key_id: "8919F6BD2B48D754"
